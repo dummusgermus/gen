@@ -38,19 +38,32 @@ npm install
 npm run dev
 ```
 
-Build:
+Build / Preview:
 
 ```bash
 npm run build
 npm run preview
 ```
 
+Deploy to GitHub Pages:
+
+```bash
+npm run deploy
+```
+
+Das baut das Projekt und veröffentlicht `dist/` auf dem Branch `gh-pages`.
+
 ## GitHub Pages / Domain
 
-Deploy läuft per GitHub Actions auf GitHub Pages. Die Custom Domain ist `gen.erikmueller.io` (`public/CNAME`).
+Custom Domain: `gen.erikmueller.io` (`public/CNAME`).
+
+1. Repo auf GitHub anlegen und `main` pushen.
+2. Einmalig deployen: `npm run deploy`
+3. Im Repo unter **Settings → Pages**:
+   - Source: **Deploy from a branch**
+   - Branch: `gh-pages` / `/ (root)`
+   - Custom domain: `gen.erikmueller.io`
 
 DNS (Beispiel):
 
-- `CNAME` Record `gen` → `https://erikmueller.github.io/` (bzw. den Pages-Host deines Repos)
-
-Im GitHub-Repo unter **Settings → Pages**: Source = GitHub Actions, Custom domain = `gen.erikmueller.io`.
+- `CNAME` Record `gen` → `<user>.github.io`

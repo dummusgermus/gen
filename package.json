@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "predeploy": "npm run build",
+    "deploy": "gh-pages -d dist --dotfiles",
     "export-people": "node scripts/export-people.mjs"
   },
   "dependencies": {
@@ -14,6 +16,7 @@
   },
   "devDependencies": {
     "@types/leaflet": "^1.9.8",
+    "gh-pages": "^6.3.0",
     "tsx": "^4.23.15",
     "typescript": "~5.9.3",
     "vite": "^7.1.7"
