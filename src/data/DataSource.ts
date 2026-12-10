@@ -10,7 +10,12 @@ const NAME_KEY = 'genealogy-data-directory-name';
 
 export type DataSourceStatus =
     | { state: 'disconnected' }
-    | { state: 'ready'; directoryName: string; peopleCount: number }
+    | {
+          state: 'ready';
+          directoryName: string;
+          peopleCount: number;
+          hasMediaFolder: boolean;
+      }
     | { state: 'error'; message: string };
 
 type DataSourceListener = (status: DataSourceStatus) => void;
@@ -204,12 +209,7 @@ class DataSource {
         const parsed = JSON.parse(await file.text()) as unknown;
         const people = normalizePeople(parsed);
 
-        let peopleDirectory: FileSystemDirectoryHandle | null = null;
-        try {
-            peopleDirectory = await handle.getDirectoryHandle('people');
-        } catch {
-            peopleDirectory = null;
-        }
+        const peopleDirectory = await this.resolveMediaDirectory(handle);
 
         let standesamtMappings: StandesamtMapping[] = [];
         try {
@@ -231,11 +231,58 @@ class DataSource {
         setStandesamtMappings(standesamtMappings);
         await idbSetHandle(handle);
 
+        if (!peopleDirectory) {
+            console.warn(
+                'Connected people.json, but no usable people/ media folder was found. ' +
+                    'Portraits and documents require a real people/ directory inside the selected folder (symlinks/junctions are often blocked by the browser).'
+            );
+        }
+
         this.setStatus({
             state: 'ready',
             directoryName: handle.name,
             peopleCount: people.length,
+            hasMediaFolder: !!peopleDirectory,
         });
+    }
+
+    /**
+     * Resolve the media folder. Prefer ./people; also accept the selected folder itself
+     * if it already contains numeric person directories (e.g. user picked public/people).
+     */
+    private async resolveMediaDirectory(
+        handle: FileSystemDirectoryHandle
+    ): Promise<FileSystemDirectoryHandle | null> {
+        try {
+            const nested = await handle.getDirectoryHandle('people');
+            if (await this.directoryLooksLikeMediaRoot(nested)) {
+                return nested;
+            }
+            // Folder exists but may be an unreadable junction; still return it as best effort.
+            return nested;
+        } catch {
+            // fall through
+        }
+
+        if (await this.directoryLooksLikeMediaRoot(handle)) {
+            return handle;
+        }
+
+        return null;
+    }
+
+    private async directoryLooksLikeMediaRoot(
+        handle: FileSystemDirectoryHandle
+    ): Promise<boolean> {
+        try {
+            for await (const [name, entry] of handle.entries()) {
+                if (entry.kind !== 'directory') continue;
+                if (/^\d+$/.test(name)) return true;
+            }
+        } catch (error) {
+            console.warn('Could not inspect media directory', error);
+        }
+        return false;
     }
 
     private cacheKey(personId: string, filename: string): string {

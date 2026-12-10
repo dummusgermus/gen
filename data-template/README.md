@@ -22,4 +22,8 @@ mein-stammbaum/
 3. Öffne die Website und wähle diesen Ordner im Dateidialog.
 4. Chrome/Edge merken sich den Ordner für spätere Besuche (IndexedDB + File System Access API).
 
+Wichtig: `people/` muss ein **echter Unterordner** im gewählten Datenpaket sein.
+Windows-Junctions/Symlinks auf Ordner außerhalb werden vom Browser meist blockiert —
+dann laden Personen, aber keine Bilder/Urkunden.
+
 Zum erneuten Ändern: Debug-Modus mit `X`, Abschnitt „Datenquelle“.

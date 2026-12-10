@@ -127,7 +127,10 @@ export class DebugSidebar {
     private updateDataStatus() {
         const status = dataSource.getStatus();
         if (status.state === 'ready') {
-            this.dataStatusElement.textContent = `${status.directoryName} · ${status.peopleCount} Personen`;
+            const media = status.hasMediaFolder
+                ? 'Medienordner OK'
+                : 'Kein people/-Medienordner (Porträts/Urkunden fehlen)';
+            this.dataStatusElement.textContent = `${status.directoryName} · ${status.peopleCount} Personen · ${media}`;
         } else if (status.state === 'error') {
             this.dataStatusElement.textContent = status.message;
         } else {

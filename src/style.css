@@ -463,6 +463,11 @@ html {
   background-color: #1a1a1a;
 }
 
+/* Dark map without a paid tile API: invert OSM tiles only (markers/controls stay normal). */
+:root.dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9);
+}
+
 .dark .leaflet-container {
   background: #1a1a1a;
 }

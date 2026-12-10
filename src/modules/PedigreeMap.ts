@@ -455,13 +455,12 @@ export class PedigreeMap {
 
         this.map = L.map(this.container).setView(center, 6);
 
-        const isDark = this.isDarkMode();
-        const tileUrl = isDark
-            ? 'https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png'
-            : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-
-        L.tileLayer(tileUrl, {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        // OSM has no official dark basemap. Dark mode is handled via CSS filter on
+        // .leaflet-tile-pane so we never depend on API keys (Stadia/Carto).
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution:
+                '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            maxZoom: 19,
         }).addTo(this.map);
 
         this.buildLegend();

@@ -24,6 +24,8 @@ datenordner/
 ```
 
 Für dieses Projekt liegt das persönliche Paket lokal unter `family-data/` (gitignored).
+`people/` muss dort als echter Ordner liegen (keine Junction/Symlink nach außerhalb),
+sonst blockiert der Browser Porträts und Urkunden.
 
 Personen aus dem früheren TypeScript-Export neu erzeugen:
 
