@@ -3,6 +3,7 @@ import { dataSource, isDirectoryPickerSupported } from '../data/DataSource';
 export class DataConnectView {
     private container: HTMLDivElement;
     private statusElement: HTMLParagraphElement;
+    private restoreButton: HTMLButtonElement | null = null;
     private pickButton: HTMLButtonElement;
     private onConnected: () => void;
 
@@ -20,14 +21,18 @@ export class DataConnectView {
         brand.src = '/genealogy_logo_reduced.png';
         brand.alt = 'Stammbaum';
 
+        const rememberedName = dataSource.getRememberedDirectoryName();
+        const hasRemembered = dataSource.hasRememberedDirectory() && !!rememberedName;
+
         const title = document.createElement('h1');
         title.className = 'data-connect-title';
-        title.textContent = 'Lokale Daten verbinden';
+        title.textContent = hasRemembered ? 'Datenordner öffnen' : 'Lokale Daten verbinden';
 
         const description = document.createElement('p');
         description.className = 'data-connect-copy';
-        description.textContent =
-            'Wähle den Ordner mit deinen Familiendaten. Erwartet wird people.json und optional der Unterordner people/ mit Porträts und Urkunden. Die Auswahl wird für spätere Besuche gespeichert.';
+        description.textContent = hasRemembered
+            ? `Der Ordner „${rememberedName}“ ist gespeichert. Mit einem Klick erneut freigeben — der Browser verlangt das nach dem Neustart.`
+            : 'Wähle den Ordner mit deinen Familiendaten. Erwartet wird people.json und optional der Unterordner people/ mit Porträts und Urkunden. Die Auswahl wird für spätere Besuche gespeichert.';
 
         const structure = document.createElement('pre');
         structure.className = 'data-connect-structure';
@@ -42,36 +47,78 @@ export class DataConnectView {
         this.statusElement = document.createElement('p');
         this.statusElement.className = 'data-connect-status';
 
+        const actions = document.createElement('div');
+        actions.className = 'data-connect-actions';
+
+        if (hasRemembered) {
+            this.restoreButton = document.createElement('button');
+            this.restoreButton.type = 'button';
+            this.restoreButton.className = 'data-connect-button';
+            this.restoreButton.textContent = `„${rememberedName}“ öffnen`;
+            this.restoreButton.addEventListener('click', () => {
+                void this.handleRestore();
+            });
+            actions.appendChild(this.restoreButton);
+        }
+
         this.pickButton = document.createElement('button');
         this.pickButton.type = 'button';
-        this.pickButton.className = 'data-connect-button';
-        this.pickButton.textContent = 'Datenordner auswählen';
+        this.pickButton.className = hasRemembered
+            ? 'data-connect-button data-connect-button-secondary'
+            : 'data-connect-button';
+        this.pickButton.textContent = hasRemembered
+            ? 'Anderen Ordner wählen'
+            : 'Datenordner auswählen';
         this.pickButton.addEventListener('click', () => {
             void this.handlePick();
         });
+        actions.appendChild(this.pickButton);
 
         panel.appendChild(brand);
         panel.appendChild(title);
         panel.appendChild(description);
-        panel.appendChild(structure);
-        panel.appendChild(this.pickButton);
+        if (!hasRemembered) {
+            panel.appendChild(structure);
+        }
+        panel.appendChild(actions);
         panel.appendChild(this.statusElement);
         this.container.appendChild(panel);
 
         if (!isDirectoryPickerSupported()) {
             this.pickButton.disabled = true;
+            if (this.restoreButton) this.restoreButton.disabled = true;
             this.statusElement.textContent =
                 'Lokaler Ordnerzugriff ist in diesem Browser nicht verfügbar. Bitte Chrome oder Edge unter HTTPS bzw. localhost verwenden.';
-        } else {
-            const remembered = dataSource.getDirectoryName();
-            if (remembered) {
-                this.statusElement.textContent = `Zuletzt verbunden: ${remembered}. Bitte erneut freigeben oder einen anderen Ordner wählen.`;
-            }
+        }
+    }
+
+    private setBusy(busy: boolean) {
+        this.pickButton.disabled = busy || !isDirectoryPickerSupported();
+        if (this.restoreButton) {
+            this.restoreButton.disabled = busy || !isDirectoryPickerSupported();
+        }
+    }
+
+    private async handleRestore() {
+        this.setBusy(true);
+        this.statusElement.textContent = 'Gespeicherten Ordner wird geöffnet…';
+
+        try {
+            await dataSource.restoreRememberedDirectory();
+            this.statusElement.textContent = 'Daten geladen.';
+            this.onConnected();
+        } catch (error) {
+            const message =
+                error instanceof Error ? error.message : 'Gespeicherter Ordner konnte nicht geladen werden.';
+            this.statusElement.textContent = `${message} Bitte Ordner erneut wählen.`;
+            console.error(error);
+        } finally {
+            this.setBusy(false);
         }
     }
 
     private async handlePick() {
-        this.pickButton.disabled = true;
+        this.setBusy(true);
         this.statusElement.textContent = 'Ordnerauswahl wird geöffnet…';
 
         try {
@@ -92,7 +139,7 @@ export class DataConnectView {
                 console.error(error);
             }
         } finally {
-            this.pickButton.disabled = !isDirectoryPickerSupported();
+            this.setBusy(false);
         }
     }
 

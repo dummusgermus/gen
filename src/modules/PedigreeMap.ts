@@ -111,6 +111,12 @@ export class PedigreeMap {
         return document.documentElement.classList.contains('dark');
     }
 
+    /** Stadia allows unauthenticated dark tiles on localhost only. */
+    private canUseStadiaDarkTiles(): boolean {
+        const host = window.location.hostname;
+        return host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+    }
+
     private escapeHtml(text: string): string {
         const div = document.createElement('div');
         div.textContent = text;
@@ -455,9 +461,15 @@ export class PedigreeMap {
 
         this.map = L.map(this.container).setView(center, 6);
 
-        // OSM has no official dark basemap. Dark mode is handled via CSS filter on
-        // .leaflet-tile-pane so we never depend on API keys (Stadia/Carto).
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        const isDark = this.isDarkMode();
+        const useStadiaDark = isDark && this.canUseStadiaDarkTiles();
+        this.container.classList.toggle('map-dark-filter', isDark && !useStadiaDark);
+
+        const tileUrl = useStadiaDark
+            ? 'https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png'
+            : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+        L.tileLayer(tileUrl, {
             attribution:
                 '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
             maxZoom: 19,

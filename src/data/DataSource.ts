@@ -58,11 +58,18 @@ async function idbSetHandle(handle: FileSystemDirectoryHandle | null): Promise<v
     });
 }
 
-async function ensurePermission(handle: FileSystemDirectoryHandle): Promise<boolean> {
-    const descriptor: FileSystemHandlePermissionDescriptor = { mode: 'read' };
-    if ((await handle.queryPermission(descriptor)) === 'granted') return true;
-    if ((await handle.requestPermission(descriptor)) === 'granted') return true;
-    return false;
+async function queryReadPermission(
+    handle: FileSystemDirectoryHandle
+): Promise<PermissionState> {
+    return handle.queryPermission({ mode: 'read' });
+}
+
+async function requestReadPermission(
+    handle: FileSystemDirectoryHandle
+): Promise<boolean> {
+    const current = await queryReadPermission(handle);
+    if (current === 'granted') return true;
+    return (await handle.requestPermission({ mode: 'read' })) === 'granted';
 }
 
 function normalizePeople(data: unknown): Person[] {
@@ -91,6 +98,7 @@ class DataSource {
     private peopleDirectory: FileSystemDirectoryHandle | null = null;
     private people: Person[] = [];
     private directoryName: string | null = localStorage.getItem(NAME_KEY);
+    private rememberedHandle: FileSystemDirectoryHandle | null = null;
     private urlCache = new Map<string, string>();
     private existsCache = new Map<string, boolean>();
     private listeners = new Set<DataSourceListener>();
@@ -110,6 +118,15 @@ class DataSource {
 
     public getDirectoryName(): string | null {
         return this.directoryName;
+    }
+
+    /** True when a previously chosen folder is stored and can be reopened with one click. */
+    public hasRememberedDirectory(): boolean {
+        return !!this.rememberedHandle || !!this.directoryName;
+    }
+
+    public getRememberedDirectoryName(): string | null {
+        return this.rememberedHandle?.name ?? this.directoryName;
     }
 
     public subscribe(listener: DataSourceListener): () => void {
@@ -133,8 +150,9 @@ class DataSource {
     }
 
     /**
-     * Try to restore a previously granted directory handle from IndexedDB.
-     * Returns true when people data was loaded successfully.
+     * Restore a previously saved directory handle from IndexedDB when permission
+     * is already granted. If permission needs a user gesture, keep the handle
+     * remembered so the UI can reopen it with one click.
      */
     public async initialize(): Promise<boolean> {
         if (!isDirectoryPickerSupported()) {
@@ -149,23 +167,48 @@ class DataSource {
         try {
             const handle = await idbGetHandle();
             if (!handle) {
+                this.rememberedHandle = null;
                 this.setStatus({ state: 'disconnected' });
                 return false;
             }
 
-            const permitted = await ensurePermission(handle);
-            if (!permitted) {
-                this.setStatus({ state: 'disconnected' });
-                return false;
+            this.rememberedHandle = handle;
+            this.directoryName = handle.name;
+            localStorage.setItem(NAME_KEY, handle.name);
+
+            // requestPermission() often fails without a click — only auto-load if already granted.
+            if ((await queryReadPermission(handle)) === 'granted') {
+                await this.loadFromHandle(handle);
+                return true;
             }
 
-            await this.loadFromHandle(handle);
-            return true;
+            this.setStatus({ state: 'disconnected' });
+            return false;
         } catch (error) {
             console.warn('Could not restore data directory', error);
             this.setStatus({ state: 'disconnected' });
             return false;
         }
+    }
+
+    /**
+     * Re-open the saved folder. Must be called from a user gesture (button click)
+     * so the browser can grant permission.
+     */
+    public async restoreRememberedDirectory(): Promise<boolean> {
+        const handle = this.rememberedHandle ?? (await idbGetHandle());
+        if (!handle) {
+            throw new Error('Kein gespeicherter Datenordner gefunden.');
+        }
+
+        this.rememberedHandle = handle;
+        const permitted = await requestReadPermission(handle);
+        if (!permitted) {
+            throw new Error('Zugriff auf den gespeicherten Ordner wurde nicht erlaubt.');
+        }
+
+        await this.loadFromHandle(handle);
+        return true;
     }
 
     public async pickDirectory(): Promise<boolean> {
@@ -181,7 +224,7 @@ class DataSource {
         const handle = await window.showDirectoryPicker({
             id: 'genealogy-data',
             mode: 'read',
-            startIn: 'documents',
+            startIn: this.rememberedHandle ?? 'documents',
         });
 
         await this.loadFromHandle(handle);
@@ -197,6 +240,7 @@ class DataSource {
         this.peopleDirectory = null;
         this.people = [];
         this.directoryName = null;
+        this.rememberedHandle = null;
         localStorage.removeItem(NAME_KEY);
         await idbSetHandle(null);
         setStandesamtMappings([]);
@@ -224,6 +268,7 @@ class DataSource {
         }
 
         this.revokeUrls();
+        this.rememberedHandle = handle;
         this.peopleDirectory = peopleDirectory;
         this.people = people;
         this.directoryName = handle.name;

@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview",
+    "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    "start:local": "vite preview --host 127.0.0.1 --port 4173 --strictPort --open",
+    "app": "npm run build && npm run start:local",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist --dotfiles",
     "export-people": "node scripts/export-people.mjs"

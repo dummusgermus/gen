@@ -40,11 +40,16 @@ npm install
 npm run dev
 ```
 
-Build / Preview:
+## Lokale App (Build im Browser)
+
+Doppelklick auf `Stammbaum.bat` (oder `npm run app`): baut die App, startet sie unter
+`http://127.0.0.1:4173` und öffnet den Browser. So funktionieren Ordnerzugriff und die
+normale Stadia-Dunkelkarte wie in der Dev-Umgebung — ohne `file://` zu öffnen.
+
+Nur starten (wenn schon gebaut):
 
 ```bash
-npm run build
-npm run preview
+npm run start:local
 ```
 
 Deploy to GitHub Pages:
