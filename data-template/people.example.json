@@ -1,0 +1,45 @@
+[
+  {
+    "id": "1",
+    "name": "Beispiel Person",
+    "birthYear": 2000,
+    "birthDate": "2000-01-15",
+    "isAlive": true,
+    "parentIds": {
+      "fatherId": "2",
+      "motherId": "3"
+    },
+    "birthLocation": {
+      "lat": 52.52,
+      "lng": 13.405,
+      "place": "Berlin"
+    }
+  },
+  {
+    "id": "2",
+    "name": "Beispiel Vater",
+    "birthYear": 1970,
+    "deathYear": 2020,
+    "birthLocation": {
+      "lat": 53.55,
+      "lng": 10.0,
+      "place": "Hamburg"
+    },
+    "deathLocation": {
+      "lat": 53.55,
+      "lng": 10.0,
+      "place": "Hamburg"
+    }
+  },
+  {
+    "id": "3",
+    "name": "Beispiel Mutter",
+    "birthYear": 1972,
+    "isAlive": true,
+    "birthLocation": {
+      "lat": 48.14,
+      "lng": 11.58,
+      "place": "München"
+    }
+  }
+]
